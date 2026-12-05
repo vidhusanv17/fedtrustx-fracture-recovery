@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fedtrustx"
+version = "0.1.0"
+description = "Trust-aware federated learning for multimodal fracture-recovery prediction (research code)"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Vidhusan Varatharasan" }]
+dependencies = ["numpy>=1.24"]
+
+[project.optional-dependencies]
+torch = ["torch>=2.1", "torchvision>=0.16"]
+plots = ["matplotlib>=3.7"]
+dev = ["pytest>=7.4"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
