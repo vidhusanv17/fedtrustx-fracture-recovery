@@ -55,6 +55,7 @@ th, td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: rig
 thead th { border-bottom: 2px solid #b9c2cc; white-space: normal; vertical-align: bottom; line-height: 1.25; }
 tbody th { white-space: normal; }
 th:first-child, td:first-child { text-align: left; }
+#summary td:first-child { white-space: normal; }
 tr.ours { background: var(--warn-bg); }
 tr.ours th, tr.ours td { font-weight: 600; }
 .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .8rem; background: #e3f3e8; color: #1c6b3a; }
