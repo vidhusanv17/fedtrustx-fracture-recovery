@@ -45,6 +45,13 @@ def test_fedavg_learns_on_the_synthetic_cohort():
     assert len(out["per_site"]) == 5 and out["mb_per_site_per_round"] > 0
 
 
+def test_on_eval_receives_every_evaluation_row_in_order():
+    sites = build_federation(COHORT, num_sites=4, seed=0)
+    seen = []
+    out = run_federated(sites, build_rule("fedavg"), FAST, seed=0, on_eval=seen.append)
+    assert seen == out["history"] and [row["round"] for row in seen] == [4, 8]
+
+
 def test_fedtrustx_quarantines_exactly_the_sign_flipping_sites():
     sites = build_federation(COHORT, num_sites=6, seed=1)
     rule = build_rule("fedtrustx")

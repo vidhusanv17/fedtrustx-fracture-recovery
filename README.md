@@ -1,6 +1,6 @@
 # FedTrustX: federated learning for fracture-recovery prediction
 
-This is the code for the second phase of my final-year project.
+This is the code for the second phase of my final-year project. There is a project page with a demo that runs in the browser: https://vidhusanv17.github.io/fedtrustx-fracture-recovery/
 
 In the first phase we built a model that looks at a lower-limb X-ray together with clinical measurements (muscle strength, Timed Up and Go, physiotherapy adherence, nutrition) and predicts how the patient will recover: a bone healing score, a muscle recovery score, a mobility index, the risk of delayed recovery and the days to independent mobility. That model was trained in one place on one dataset.
 
@@ -28,6 +28,7 @@ Every decision is logged per hospital and round: scores, reputation, weight, qua
 - `src/fedtrustx/numpy_model.py` and `simulation.py`: the prediction heads written in NumPy, and a single-process simulator that plays the server and all hospitals.
 - `src/fedtrustx/torch_model.py`: the full PyTorch model. DenseNet121 for the X-ray (first three blocks frozen, batch norm kept at each hospital), a small network for the clinical data, five outputs, Grad-CAM, and the code that picks the 2.5 million parameters that travel to the server.
 - `experiments/run_tables.py`: runs the comparison and writes the tables.
+- `index.html` and `site/`: the project page. It loads Python in the browser with Pyodide and runs the simulator from `src/fedtrustx` as it is. `site/demo.py` is the glue between the page and the simulator.
 - `tests/`: unit tests for all of the above.
 
 ## Running it

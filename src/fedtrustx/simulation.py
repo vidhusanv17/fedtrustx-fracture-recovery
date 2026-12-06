@@ -133,12 +133,13 @@ def local_update(net, theta, split, cfg, rng):
 
 
 def run_federated(sites, rule, cfg=TrainConfig(), *, net=None, faulty=(), update_attack=None, seed=0,
-                  root=None, evidence_groups=None):
+                  root=None, evidence_groups=None, on_eval=None):
     """Train with the given aggregation rule and return the history and the audit log.
 
     faulty + update_attack (noise, sign_flip, scaling, alie) corrupt what those sites send.
     root is the clean split FLTrust trains its reference update on.
     evidence_groups restricts the FedTrustX evidence, for example ("trunk", "heads").
+    on_eval, if given, is called with every evaluation row as soon as it is computed.
     """
     net = net or default_model(sites)
     theta = net.init(seed)
@@ -169,6 +170,8 @@ def run_federated(sites, rule, cfg=TrainConfig(), *, net=None, faulty=(), update
                 row.update(round=t, skipped=result.skipped,
                            quarantined=sorted(getattr(rule, "quarantined", ())))
                 history.append(row)
+                if on_eval is not None:
+                    on_eval(row)
             if diverged:
                 break
     audit = list(getattr(rule, "audit", []))

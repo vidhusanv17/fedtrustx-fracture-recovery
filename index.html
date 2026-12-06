@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FedTrustX: federated learning for fracture-recovery prediction</title>
+<meta name="description" content="A final-year project: training a fracture-recovery model across hospitals with a trust-aware aggregation rule. Synthetic data only. The simulator runs in your browser.">
+<meta property="og:title" content="FedTrustX: federated learning for fracture-recovery prediction">
+<meta property="og:description" content="Trust-aware aggregation for hospitals that can't share patient data. Synthetic data only, with a simulator that runs in the browser.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f4e79'/%3E%3Cpath d='M9 22V10h10M9 16h8' stroke='%23fff' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='23' cy='22' r='3' fill='%23f2a33a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="site/style.css">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">Final-year project, phase 2</p>
+    <h1>FedTrustX</h1>
+    <p class="lead">Training a fracture-recovery model across hospitals that can't share patient data, with a server that doesn't have to take every hospital's word for it.</p>
+    <p class="actions"><a class="button" href="#demo">Run the demo</a> <a class="button ghost" href="https://github.com/vidhusanv17/fedtrustx-fracture-recovery">Code on GitHub</a></p>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="notice"><strong>Everything here runs on synthetic data.</strong> There is no patient data in this project, and none of the numbers on this page say anything about real patients.</p>
+
+  <section id="problem">
+    <h2>The problem</h2>
+    <p>In the first phase we built a model that looks at a lower-limb X-ray together with clinical measurements (muscle strength, Timed Up and Go, physiotherapy adherence, nutrition) and predicts how the patient will recover: a bone healing score, a muscle recovery score, a mobility index, the risk of delayed recovery and the days to independent mobility. That model was trained in one place on one dataset.</p>
+    <p>Hospitals can't pool X-rays and patient records, so this phase trains the same model across hospitals with federated learning. Each hospital trains on its own data and sends only model updates to a server. The catch is that the server then has to trust every hospital. One site with wrong labels, a broken pipeline or bad intent can pull the shared model off course. FedTrustX is my attempt at a server-side rule that deals with this without shutting out hospitals whose patients are simply different.</p>
+  </section>
+
+  <section id="rule">
+    <h2>How the rule works</h2>
+    <p>Each round every hospital sends its update, and the server does five things.</p>
+    <ol class="steps">
+      <li><strong>Score.</strong> It measures how well the direction of each update agrees with the others (the median cosine similarity with every other hospital's update) and turns that into a score between 0 and 1, relative to the median hospital.</li>
+      <li><strong>Remember.</strong> It keeps a reputation for each hospital, a moving average of its scores. The trust used in a round is the lower of the reputation and that round's score, so a good record can't be spent on one bad update.</li>
+      <li><strong>Quarantine.</strong> A hospital whose reputation falls below 0.3 is quarantined. It still receives the model and is still scored, and it comes back once its reputation is above 0.6.</li>
+      <li><strong>Clip and average.</strong> Every update is clipped to the median update size, and the rest are averaged, weighted by trust and sample count.</li>
+      <li><strong>Fall back.</strong> If fewer than half of the hospitals agree with the rest, there is nothing to base trust on. The server then takes a plain coordinate-wise median step and leaves the reputations alone.</li>
+    </ol>
+    <p>Every decision is logged per hospital and round: scores, reputation, weight, quarantine state and how much each piece of evidence contributed. A hospital that was down-weighted can be told why.</p>
+  </section>
+
+  <section id="demo">
+    <h2>Try it</h2>
+    <p>The button below runs the project's own Python simulator in your browser. Nothing is sent anywhere. The first run downloads Python and NumPy (about 9 MB), so give it a moment.</p>
+    <p>It builds a made-up cohort of 1,500 patients, splits it between the hospitals, makes some of them faulty and trains the model once per aggregation rule. The chart shows how well each resulting model predicts delayed recovery on test patients it has not seen (AUC: 1.0 is perfect, 0.5 is guessing).</p>
+
+    <form id="controls" class="controls">
+      <label>Hospitals
+        <input type="number" id="sites" min="4" max="12" value="8" inputmode="numeric"></label>
+      <label>Faulty hospitals
+        <input type="number" id="faulty" min="0" max="3" value="3" inputmode="numeric"></label>
+      <label class="wide">What the faulty hospitals do
+        <select id="attack">
+          <option value="sign_flip" selected>Send the update with its sign reversed</option>
+          <option value="scaling">Send the update ten times too large</option>
+          <option value="noise">Bury the update in noise</option>
+          <option value="alie">Agree on a small shift that is hard to spot</option>
+          <option value="label_flip">Train on flipped labels</option>
+          <option value="target_shift">Train on recovery times cut in half</option>
+        </select></label>
+      <label class="wide">How the patients are split between hospitals
+        <select id="partition">
+          <option value="iid" selected>Evenly</option>
+          <option value="dirichlet_0.5">Unevenly (Dirichlet 0.5)</option>
+          <option value="dirichlet_0.1">Very unevenly (Dirichlet 0.1)</option>
+        </select></label>
+      <label>Rounds
+        <input type="number" id="rounds" min="10" max="60" step="5" value="30" inputmode="numeric"></label>
+      <label>Seed
+        <input type="number" id="seed" min="0" max="9999" value="0" inputmode="numeric"></label>
+      <fieldset class="wide">
+        <legend>Aggregation rules</legend>
+        <label class="check"><input type="checkbox" name="rule" value="fedavg" checked> FedAvg</label>
+        <label class="check"><input type="checkbox" name="rule" value="median" checked> Coordinate-wise median</label>
+        <label class="check"><input type="checkbox" name="rule" value="multi_krum" checked> Multi-Krum</label>
+        <label class="check"><input type="checkbox" name="rule" value="fedtrustx" checked> FedTrustX</label>
+      </fieldset>
+      <button type="submit" id="run" class="button">Run</button>
+    </form>
+
+    <p id="status" class="status" role="status" aria-live="polite">Press Run to start.</p>
+    <figure class="chart">
+      <svg id="chart" viewBox="0 0 720 340" role="img" aria-label="AUC of each aggregation rule after each round"></svg>
+      <figcaption id="legend" class="legend"></figcaption>
+    </figure>
+    <div id="summary"></div>
+    <div id="trust"></div>
+    <noscript><p class="notice">The demo needs JavaScript. The results of the full run are below either way.</p></noscript>
+
+    <h3>Things to try</h3>
+    <ul>
+      <li>Set the faulty hospitals to 0. The rules should end up close together.</li>
+      <li>Choose "send the update ten times too large". FedAvg usually ends up worse. FedTrustX clips the update, and it normally quarantines nobody, because the direction of the update is right.</li>
+      <li>Split the patients unevenly. Honest hospitals now disagree with each other, the server finds less agreement to go on, and FedTrustX starts to miss faulty hospitals or to quarantine honest ones.</li>
+      <li>Change the seed. The patients and the choice of faulty hospitals change with it, and so does the outcome.</li>
+    </ul>
+    <p>Multi-Krum is told how many hospitals are faulty. The other rules are not.</p>
+    <p>This demo is a small and fairly easy setting: few patients, 30 rounds and an even split unless you change it. In the longer runs below the trust part had much less to go on.</p>
+  </section>
+
+  <section id="results">
+    <h2>What I've found so far</h2>
+<p>I ran the full protocol on the synthetic cohort: 4,000 made-up records, 10 hospitals, 100 rounds, 3 seeds. In the attack runs 3 of the 10 hospitals are faulty and the data are split unevenly between hospitals (Dirichlet 0.5). The table shows the AUC for predicting delayed recovery, mean ± standard deviation over the seeds. The complete output is in <a href="https://github.com/vidhusanv17/fedtrustx-fracture-recovery/blob/main/docs/synthetic-run.md"><code>docs/synthetic-run.md</code></a>.</p>
+<div class="table-scroll"><table>
+<thead><tr><th scope="col">Rule</th><th scope="col">Label flip</th><th scope="col">Target shift</th><th scope="col">Noise</th><th scope="col">Sign flip</th><th scope="col">Scaling</th><th scope="col">A little is enough</th></tr></thead>
+<tbody>
+<tr><th scope="row">FedAvg</th><td>0.691 ± 0.111</td><td>0.933 ± 0.009</td><td>0.934 ± 0.009</td><td>0.691 ± 0.159</td><td>0.763 ± 0.097</td><td>0.934 ± 0.009</td></tr>
+<tr><th scope="row">Coordinate-wise median</th><td>0.914 ± 0.023</td><td>0.940 ± 0.007</td><td>0.941 ± 0.007</td><td>0.871 ± 0.062</td><td>0.938 ± 0.007</td><td>0.935 ± 0.004</td></tr>
+<tr><th scope="row">Trimmed mean</th><td>0.900 ± 0.029</td><td>0.941 ± 0.006</td><td>0.941 ± 0.007</td><td>0.872 ± 0.062</td><td>0.938 ± 0.007</td><td>0.937 ± 0.004</td></tr>
+<tr><th scope="row">Multi-Krum</th><td>0.927 ± 0.018</td><td>0.932 ± 0.003</td><td>0.935 ± 0.005</td><td>0.913 ± 0.015</td><td>0.936 ± 0.004</td><td>0.928 ± 0.006</td></tr>
+<tr><th scope="row">FLTrust (given 400 clean records)</th><td>0.933 ± 0.004</td><td>0.937 ± 0.005</td><td>0.937 ± 0.003</td><td>0.930 ± 0.005</td><td>0.938 ± 0.005</td><td>0.936 ± 0.006</td></tr>
+<tr class="ours"><th scope="row">FedTrustX</th><td>0.925 ± 0.009</td><td>0.941 ± 0.007</td><td>0.941 ± 0.009</td><td>0.877 ± 0.062</td><td>0.938 ± 0.003</td><td>0.936 ± 0.004</td></tr>
+</tbody></table></div>
+<p>What I take from it:</p>
+<ul>
+<li>FedAvg breaks under flipped labels, sign flips and scaling. Every robust rule holds up.</li>
+<li>FedTrustX lands where the coordinate-wise median and the trimmed mean do. It is a little better under flipped labels and behind Multi-Krum and FLTrust under sign flips. FLTrust is the only rule here that is handed clean data.</li>
+<li>With no faulty hospital, FedTrustX matches FedAvg on AUC (0.948 for both on an even split, 0.926 against 0.920 under strong label skew). Under strong label skew its error on recovery time is worse, 9.4 days against 6.8.</li>
+<li>It mostly left honest hospitals alone. In the 18 attack runs one honest hospital was quarantined once. In the runs with no faulty hospital none were on an even split, but under strong label skew one of the three runs quarantined 3 of its 10 hospitals at some point.</li>
+<li>The trust part did very little. Only 5% to 32% of the rounds had enough agreement between hospitals to use it, and the rest were median steps. Of the 54 faulty hospitals across those runs it quarantined one. In a smaller test with a cleaner signal (6 hospitals, 2 of them flipping signs, in <code>tests/test_simulation.py</code>) it quarantines both and no honest one.</li>
+</ul>
+<p>The first version of the rule compared each update with the median of all updates, added a term for the size of the update, and let reputation fall faster than it recovers. It quarantined sign-flipping hospitals within three rounds. In runs with no faulty hospital at all it also quarantined between 55% and 100% of the honest ones at some point (2 seeds, same cohort), which is why I changed the defaults. The old settings are still available as <code>FedTrustXConfig(w_dir=0.6, w_mag=0.4, beta_down=0.6, reference="median")</code>.</p>
+<p>So for now FedTrustX is a safe aggregation rule with an audit log. It is not yet a better one than the median. The open problem is getting usable trust evidence when single updates are noisy. Comparing updates accumulated over several rounds, instead of one round at a time, is what I want to try next.</p>
+  </section>
+
+  <section id="todo">
+    <h2>What's not done</h2>
+<ul>
+<li>No real data yet. The Phase 1 dataset has to be documented and cleared for this use first.</li>
+<li>The PyTorch model has only been run on toy 64x64 images in the unit tests. It has not been trained for real.</li>
+<li>SHAP and LIME are not wired in yet. Grad-CAM is.</li>
+<li>It is a single-process simulation. There is no networking, secure aggregation or differential privacy.</li>
+</ul>
+  </section>
+
+  <section id="run-it">
+    <h2>Run it yourself</h2>
+<pre><code>git clone https://github.com/vidhusanv17/fedtrustx-fracture-recovery.git
+cd fedtrustx-fracture-recovery
+pip install -e ".[dev]"
+pytest
+python experiments/run_tables.py --quick</code></pre>
+    <p>The quick run takes about a minute on a laptop CPU. This page is <code>index.html</code> and the <code>site/</code> folder of the same repository, and the demo loads the Python files straight from <code>src/fedtrustx</code>.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><a href="https://github.com/vidhusanv17/fedtrustx-fracture-recovery">github.com/vidhusanv17/fedtrustx-fracture-recovery</a></p>
+  </div>
+</footer>
+<script type="module" src="site/app.js"></script>
+</body>
+</html>
