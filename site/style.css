@@ -5,7 +5,7 @@
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body { margin: 0; font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink); background: #fff; }
-.wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+.wrap { max-width: 920px; margin: 0 auto; padding: 0 20px; }
 .hero { background: var(--brand); color: #fff; padding: 56px 0 48px; }
 .kicker { margin: 0 0 8px; text-transform: uppercase; letter-spacing: .08em; font-size: .8rem; opacity: .85; }
 h1 { margin: 0 0 12px; font-size: clamp(2.2rem, 6vw, 3.2rem); line-height: 1.1; }
@@ -51,8 +51,9 @@ pre code { background: none; padding: 0; color: inherit; overflow-wrap: normal; 
 
 .table-scroll { overflow-x: auto; margin: 12px 0; }
 table { border-collapse: collapse; width: 100%; font-size: .93rem; }
-th, td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
-thead th { border-bottom: 2px solid #b9c2cc; }
+th, td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+thead th { border-bottom: 2px solid #b9c2cc; white-space: normal; vertical-align: bottom; line-height: 1.25; }
+tbody th { white-space: normal; }
 th:first-child, td:first-child { text-align: left; }
 tr.ours { background: var(--warn-bg); }
 tr.ours th, tr.ours td { font-weight: 600; }

@@ -45,7 +45,7 @@
 
   <section id="demo">
     <h2>Try it</h2>
-    <p>The button below runs the project's own Python simulator in your browser. Nothing is sent anywhere. The first run downloads Python and NumPy (about 9 MB), so give it a moment.</p>
+    <p>The button below runs the project's own Python simulator in your browser. Nothing is sent anywhere. The first run downloads Python and NumPy (about 9 MB), so give it a moment. After that a run takes from a few seconds to about half a minute, depending on your device.</p>
     <p>It builds a made-up cohort of 1,500 patients, splits it between the hospitals, makes some of them faulty and trains the model once per aggregation rule. The chart shows how well each resulting model predicts delayed recovery on test patients it has not seen (AUC: 1.0 is perfect, 0.5 is guessing).</p>
 
     <form id="controls" class="controls">
@@ -72,7 +72,7 @@
         <input type="number" id="rounds" min="10" max="60" step="5" value="30" inputmode="numeric"></label>
       <label>Seed
         <input type="number" id="seed" min="0" max="9999" value="0" inputmode="numeric"></label>
-      <fieldset class="wide">
+      <fieldset>
         <legend>Aggregation rules</legend>
         <label class="check"><input type="checkbox" name="rule" value="fedavg" checked> FedAvg</label>
         <label class="check"><input type="checkbox" name="rule" value="median" checked> Coordinate-wise median</label>

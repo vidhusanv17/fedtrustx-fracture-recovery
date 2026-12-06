@@ -61,8 +61,17 @@ function svg(name, attributes, text) {
   return node;
 }
 
+// One SVG unit is one CSS pixel, so the labels keep their size on a narrow screen.
+function measureChart() {
+  const width = Math.max(300, Math.round(chart.clientWidth || 720));
+  BOX.width = width;
+  BOX.height = Math.round(Math.min(340, Math.max(230, width * 0.5)));
+  chart.setAttribute("viewBox", "0 0 " + BOX.width + " " + BOX.height);
+}
+
 function drawChart() {
   drawQueued = false;
+  measureChart();
   chart.replaceChildren();
   const rounds = state ? state.settings.rounds : 30;
   let low = 0.4;
@@ -88,7 +97,10 @@ function drawChart() {
   const middle = BOX.top + plotHeight / 2;
   chart.append(svg("text", { x: 14, y: middle, "text-anchor": "middle", transform: "rotate(-90 14 " + middle + ")" }, "AUC"));
   if (!state) return;
-  for (const name of state.settings.rules) {
+  // FedTrustX goes down first, so a dashed line that runs on top of it stays visible.
+  const rules = state.settings.rules;
+  const order = rules.filter((name) => name === "fedtrustx").concat(rules.filter((name) => name !== "fedtrustx"));
+  for (const name of order) {
     const points = state.series[name].filter((point) => point.auc !== null);
     if (!points.length) continue;
     const path = points.map((point, i) => (i ? "L" : "M") + x(point.round).toFixed(1) + " " + y(point.auc).toFixed(1)).join(" ");
@@ -195,7 +207,7 @@ function drawTrust() {
     return ["Hospital " + (site.id + 1), tag, records, number(site.reputation, 2), quarantine, percent(site.weight_share), percent(site.sample_share)];
   });
   trust.append(heading("What FedTrustX decided"), paragraph,
-    table(["Hospital", "", "Training records", "Reputation at the end", "Quarantined", "Average weight", "Share of records"], rows));
+    table(["Hospital", "Role", "Training records", "Reputation at the end", "Quarantined", "Average weight", "Share of records"], rows));
 }
 
 function finish(text, isError) {
@@ -275,6 +287,7 @@ form.addEventListener("submit", (event) => {
 });
 
 $("sites").addEventListener("change", syncFaultyLimit);
+window.addEventListener("resize", queueChart);
 syncFaultyLimit();
 drawLegend();
 drawChart();
