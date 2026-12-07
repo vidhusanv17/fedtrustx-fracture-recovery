@@ -1,6 +1,6 @@
 # FedTrustX: federated learning for fracture-recovery prediction
 
-This is the code for the second phase of my final-year project. There is a project page with a demo that runs in the browser: https://vidhusanv17.github.io/fedtrustx-fracture-recovery/
+This is the code for the second phase of my final-year project. The project site, where the simulator runs in your browser, is at https://vidhusanv17.github.io/fedtrustx-fracture-recovery/
 
 In the first phase we built a model that looks at a lower-limb X-ray together with clinical measurements (muscle strength, Timed Up and Go, physiotherapy adherence, nutrition) and predicts how the patient will recover: a bone healing score, a muscle recovery score, a mobility index, the risk of delayed recovery and the days to independent mobility. That model was trained in one place on one dataset.
 
@@ -28,7 +28,7 @@ Every decision is logged per hospital and round: scores, reputation, weight, qua
 - `src/fedtrustx/numpy_model.py` and `simulation.py`: the prediction heads written in NumPy, and a single-process simulator that plays the server and all hospitals.
 - `src/fedtrustx/torch_model.py`: the full PyTorch model. DenseNet121 for the X-ray (first three blocks frozen, batch norm kept at each hospital), a small network for the clinical data, five outputs, Grad-CAM, and the code that picks the 2.5 million parameters that travel to the server.
 - `experiments/run_tables.py`: runs the comparison and writes the tables.
-- `index.html` and `site/`: the project page. It loads Python in the browser with Pyodide and runs the simulator from `src/fedtrustx` as it is. `site/demo.py` is the glue between the page and the simulator.
+- `index.html` and `site/`: the project site, a small dashboard. It loads Python in the browser with Pyodide and runs the simulator from `src/fedtrustx` as it is. `site/demo.py` is the glue between the pages and the simulator, and `site/sample-run.json` is the run the site shows before you press Run (`python site/demo.py site/sample-run.json` writes it again).
 - `tests/`: unit tests for all of the above.
 
 ## Running it
@@ -72,5 +72,5 @@ So for now FedTrustX is a safe aggregation rule with an audit log. It is not yet
 
 - No real data yet. The Phase 1 dataset has to be documented and cleared for this use first.
 - The PyTorch model has only been run on toy 64x64 images in the unit tests. It has not been trained for real.
-- SHAP and LIME are not wired in yet. Grad-CAM is.
+- SHAP and LIME are not wired in yet. Grad-CAM is, and the site shows a simpler test that replaces one input at a time.
 - It is a single-process simulation. There is no networking, secure aggregation or differential privacy.
